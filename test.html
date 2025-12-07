@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <title>冒泡排序 - 找规律</title>
+    <style>
+         :root {
+            --bg-color: #f0f2f5;
+            --primary-color: #4a90e2;
+            --compare-color: #f5a623;
+            --swap-color: #d0021b;
+            --done-color: #7ed321;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px 50px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            max-width: 900px;
+            width: 90%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 25px;
+        }
+        /* 数据看板 */
+        
+        .stats-board {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .stat-label {
+            display: block;
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .stat-value.highlight {
+            color: var(--compare-color);
+        }
+        /* 柱状图区域 */
+        
+        .array-box {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            height: 220px;
+            gap: 25px;
+            margin-bottom: 40px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .bar {
+            width: 70px;
+            background-color: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.6rem;
+            border-radius: 10px 10px 0 0;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        /* 索引标记 */
+        
+        .bar::after {
+            content: attr(data-index);
+            position: absolute;
+            bottom: -30px;
+            color: #999;
+            font-size: 0.8rem;
+            font-weight: normal;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+        
+        button {
+            padding: 14px 30px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            font-weight: 600;
+        }
+        
+        button:active {
+            transform: scale(0.96);
+        }
+        
+        button#nextBtn {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+        }
+        
+        button#resetBtn {
+            background: #e2e6ea;
+            color: #555;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .log-box {
+            margin-top: 30px;
+            min-height: 24px;
+            font-size: 1.1rem;
+            color: #555;
+            font-family: monospace;
+            background: #fff8e1;
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .log-box.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>冒泡排序 - 找规律</h1>
+        <div class="subtitle">观察【几轮？每轮几次？】需要几层循环，变量规律？</div>
+
+        <div class="stats-board">
+            <div class="stat-card">
+                <span class="stat-label">当前轮数 (i)</span>
+                <span class="stat-value" id="roundVal">1</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">本轮比较次数 (j)</span>
+                <span class="stat-value highlight" id="compareVal">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">当前状态</span>
+                <span class="stat-value" id="actionVal" style="font-size: 1.2rem; line-height: 1.8rem;">就绪</span>
+            </div>
+        </div>
+
+        <div class="array-box" id="arrayContainer">
+        </div>
+
+        <div class="log-box" id="logText">点击“下一步”开始</div>
+
+        <div class="controls" style="margin-top: 20px;">
+            <button id="resetBtn">↺ 重置</button>
+            <button id="nextBtn">下一步 ➔</button>
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('arrayContainer');
+        const roundDisplay = document.getElementById('roundVal');
+        const compareDisplay = document.getElementById('compareVal');
+        const actionDisplay = document.getElementById('actionVal');
+        const logDisplay = document.getElementById('logText');
+
+        // 初始数据
+        const initialData = [50, 20, 80, 40, 10];
+        let array = [...initialData];
+
+        // 状态变量
+        let i = 0; // 外层循环计数
+        let j = 0; // 内层循环计数
+        let currentRoundComparisons = 0; // 【核心修改】记录当前这一轮比了多少次
+        let finished = false;
+        let isProcessing = false; // 防止连点
+
+        function render() {
+            container.innerHTML = '';
+            array.forEach((val, idx) => {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = `${val * 2.5}px`; // 放大一点高度
+                bar.innerText = val / 10;
+                bar.id = `bar-${idx}`;
+                bar.dataset.index = idx; // 显示下标
+                container.appendChild(bar);
+            });
+
+            // 如果已完成，全部变绿
+            if (finished) {
+                document.querySelectorAll('.bar').forEach(b => b.style.backgroundColor = 'var(--done-color)');
+            }
+            // 否则，渲染已排序好的部分（右侧）为绿色
+            else if (i > 0) {
+                for (let k = 0; k < i; k++) {
+                    // 冒泡是最大的沉底，所以是 array.length - 1 - k
+                    const sortedIdx = array.length - 1 - k;
+                    const sortedBar = document.getElementById(`bar-${sortedIdx}`);
+                    if (sortedBar) sortedBar.style.backgroundColor = 'var(--done-color)';
+                }
+            }
+        }
+
+        function updateStats(msg, highlightAction = false) {
+            roundDisplay.innerText = i + 1; // 显示为第1轮，而非第0轮
+            compareDisplay.innerText = currentRoundComparisons;
+            actionDisplay.innerText = msg;
+            logDisplay.innerText = msg;
+            logDisplay.classList.add('show');
+
+            if (highlightAction) {
+                actionDisplay.style.color = 'var(--swap-color)';
+            } else {
+                actionDisplay.style.color = '#333';
+            }
+        }
+
+        async function nextStep() {
+            if (finished || isProcessing) return;
+            isProcessing = true;
+
+            // 1. 重置所有非已排序柱子的颜色为蓝色
+            document.querySelectorAll('.bar').forEach((b, idx) => {
+                if (idx < array.length - i) {
+                    b.style.backgroundColor = 'var(--primary-color)';
+                }
+            });
+
+            const idx1 = j;
+            const idx2 = j + 1;
+            const bar1 = document.getElementById(`bar-${idx1}`);
+            const bar2 = document.getElementById(`bar-${idx2}`);
+
+            // --- 演示逻辑：比较 ---
+            bar1.style.backgroundColor = 'var(--compare-color)';
+            bar2.style.backgroundColor = 'var(--compare-color)';
+
+            currentRoundComparisons++; // 增加本轮计数
+            updateStats(`正在比较: ${array[idx1]/10} 和 ${array[idx2]/10}`);
+
+            await new Promise(r => setTimeout(r, 600)); // 暂停一下让用户看清
+
+            // --- 演示逻辑：交换判断 ---
+            if (array[idx1] > array[idx2]) {
+                updateStats(`发现 ${array[idx1]/10} > ${array[idx2]/10}，交换！`, true);
+                bar1.style.backgroundColor = 'var(--swap-color)';
+                bar2.style.backgroundColor = 'var(--swap-color)';
+
+                // 交换数据
+                let temp = array[idx1];
+                array[idx1] = array[idx2];
+                array[idx2] = temp;
+
+                await new Promise(r => setTimeout(r, 600)); // 交换前暂停
+                render(); // 重新渲染体现位置变化
+
+                // 保持高亮一下交换后的位置
+                document.getElementById(`bar-${idx1}`).style.backgroundColor = 'var(--swap-color)';
+                document.getElementById(`bar-${idx2}`).style.backgroundColor = 'var(--swap-color)';
+            } else {
+                updateStats(`顺序正确，无需交换`);
+            }
+
+            // --- 循环变量更新 ---
+            j++;
+
+            // 如果内层循环结束 (一轮冒泡完毕)
+            if (j >= array.length - 1 - i) {
+                updateStats(`第 ${i+1} 轮结束，最大值已归位`);
+                await new Promise(r => setTimeout(r, 800)); // 轮次结束多停一会
+
+                j = 0; // 重置内层索引
+                i++; // 进入下一轮
+                currentRoundComparisons = 0; // 【关键】重置本轮计数器！
+
+                // 更新显示为 0，给用户强烈的暗示
+                compareDisplay.innerText = 0;
+
+                // 检查是否全部结束
+                if (i >= array.length - 1) {
+                    finished = true;
+                    updateStats("排序全部完成！");
+                    document.getElementById('nextBtn').disabled = true;
+                    document.getElementById('nextBtn').innerText = "已完成";
+                }
+            }
+
+            render(); // 刷新视图（主要是更新绿色已排序区域）
+            isProcessing = false;
+        }
+
+        // 初始化
+        render();
+
+        // 按钮事件
+        document.getElementById('nextBtn').onclick = nextStep;
+        document.getElementById('resetBtn').onclick = () => {
+            array = [...initialData];
+            i = 0;
+            j = 0;
+            currentRoundComparisons = 0;
+            finished = false;
+            isProcessing = false;
+            updateStats("已重置");
+            compareDisplay.innerText = 0;
+            document.getElementById('nextBtn').disabled = false;
+            document.getElementById('nextBtn').innerText = "下一步 ➔";
+            render();
+        };
+    </script>
+
+</body>
+
+</html>
